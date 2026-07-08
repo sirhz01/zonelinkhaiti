@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ZONELINK — Dashboard WiFi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --navy:#0A2463;--navy-d:#061640;--blue:#3E92CC;--cyan:#00D4FF;
+  --green:#10B981;--yellow:#F59E0B;--red:#EF4444;--purple:#8B5CF6;
+  --white:#fff;--g100:#E8F1F8;--g300:#B8C8DC;--g500:#6B84A0;--g700:#3A506B;
+  --card-bg:rgba(255,255,255,0.04);--card-border:rgba(255,255,255,0.09);
+  --font-mono:'Space Mono',monospace;--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+
+html,body{min-height:100vh;font-family:var(--font-body);background:var(--navy-d);color:var(--white);}
+
+/* BG */
+.bg{position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 90% 70% at 15% 20%,#0d2f7a,#061640 55%,#020c26 100%);}
+.bg-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(62,146,204,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(62,146,204,.05) 1px,transparent 1px);
+  background-size:40px 40px;}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;}
+.o1{width:600px;height:600px;background:rgba(62,146,204,.12);top:-150px;right:-150px;}
+.o2{width:300px;height:300px;background:rgba(0,212,255,.07);bottom:10%;left:-80px;}
+.o3{width:200px;height:200px;background:rgba(139,92,246,.08);top:50%;left:40%;}
+
+/* LAYOUT */
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 1.5rem 3rem;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:1.25rem 0;border-bottom:1px solid var(--card-border);margin-bottom:2rem;
+  flex-wrap:wrap;gap:1rem;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-mark{width:40px;height:40px;border-radius:10px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 20px rgba(0,212,255,.25);}
+.logo-mark svg{width:22px;height:22px;stroke:white;fill:none;stroke-width:2.2;stroke-linecap:round;}
+.logo-text{font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:2px;}
+.logo-sub{font-size:10px;color:var(--g500);letter-spacing:2.5px;text-transform:uppercase;margin-top:1px;}
+
+.topbar-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+.live-badge{display:flex;align-items:center;gap:7px;
+  background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);
+  border-radius:100px;padding:5px 14px;font-size:12px;color:var(--green);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:blink 1.6s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.clock{font-family:var(--font-mono);font-size:13px;color:var(--g300);}
+.btn-refresh{background:rgba(62,146,204,.12);border:1px solid rgba(62,146,204,.25);
+  color:var(--blue);border-radius:10px;padding:7px 16px;font-size:13px;
+  cursor:pointer;transition:.2s;display:flex;align-items:center;gap:6px;}
+.btn-refresh:hover{background:rgba(62,146,204,.2);}
+.btn-refresh svg{width:14px;height:14px;stroke:currentColor;fill:none;animation:none;}
+.btn-refresh:hover svg{animation:spin .5s linear;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+.kpi{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;
+  padding:1.25rem 1.5rem;backdrop-filter:blur(20px);position:relative;overflow:hidden;
+  transition:transform .2s;}
+.kpi:hover{transform:translateY(-2px);}
+.kpi::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.03) 0%,transparent 60%);pointer-events:none;}
+.kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--g500);margin-bottom:.6rem;}
+.kpi-val{font-family:var(--font-display);font-size:36px;font-weight:800;line-height:1;}
+.kpi-sub{font-size:12px;color:var(--g500);margin-top:.4rem;}
+.kpi-icon{position:absolute;right:1.25rem;top:1.25rem;width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;}
+.kpi-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;}
+.kpi.c-green .kpi-val{color:var(--green);}
+.kpi.c-green .kpi-icon{background:rgba(16,185,129,.12);color:var(--green);}
+.kpi.c-blue .kpi-val{color:var(--cyan);}
+.kpi.c-blue .kpi-icon{background:rgba(0,212,255,.1);color:var(--cyan);}
+.kpi.c-yellow .kpi-val{color:var(--yellow);}
+.kpi.c-yellow .kpi-icon{background:rgba(245,158,11,.12);color:var(--yellow);}
+.kpi.c-purple .kpi-val{color:var(--purple);}
+.kpi.c-purple .kpi-icon{background:rgba(139,92,246,.12);color:var(--purple);}
+
+/* MAIN GRID */
+.main-grid{display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;}
+
+/* SECTION TITLE */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;}
+.section-title{font-family:var(--font-display);font-size:16px;font-weight:700;}
+.section-sub{font-size:12px;color:var(--g500);}
+
+/* SEARCH + FILTER */
+.toolbar{display:flex;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+.search-box{flex:1;min-width:180px;position:relative;}
+.search-box input{width:100%;background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:10px;padding:9px 12px 9px 36px;font-family:var(--font-body);
+  font-size:13px;color:var(--white);outline:none;transition:.2s;}
+.search-box input::placeholder{color:var(--g500);}
+.search-box input:focus{border-color:var(--blue);background:rgba(62,146,204,.07);}
+.search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;stroke:var(--g500);fill:none;pointer-events:none;}
+.filter-btn{background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:10px;padding:8px 14px;font-size:12px;color:var(--g300);cursor:pointer;
+  transition:.2s;white-space:nowrap;}
+.filter-btn:hover,.filter-btn.active{background:rgba(62,146,204,.15);border-color:var(--blue);color:var(--cyan);}
+
+/* USER TABLE CARD */
+.table-card{background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:20px;backdrop-filter:blur(20px);overflow:hidden;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead tr{border-bottom:1px solid var(--card-border);}
+th{padding:12px 16px;text-align:left;font-size:11px;font-weight:500;
+  text-transform:uppercase;letter-spacing:1.2px;color:var(--g500);white-space:nowrap;}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:.15s;}
+tbody tr:hover{background:rgba(62,146,204,.05);}
+tbody tr:last-child{border-bottom:none;}
+td{padding:13px 16px;font-size:13px;vertical-align:middle;white-space:nowrap;}
+
+.user-cell{display:flex;align-items:center;gap:10px;}
+.avatar{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:700;flex-shrink:0;}
+.user-name{font-weight:500;color:var(--white);}
+.user-ip{font-family:var(--font-mono);font-size:11px;color:var(--g500);margin-top:1px;}
+
+.plan-badge{display:inline-flex;align-items:center;gap:5px;border-radius:8px;
+  padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:.3px;}
+.plan-basic{background:rgba(107,132,160,.15);color:var(--g300);border:1px solid rgba(107,132,160,.2);}
+.plan-standard{background:rgba(62,146,204,.12);color:#7AB8E0;border:1px solid rgba(62,146,204,.2);}
+.plan-premium{background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.2);}
+.plan-pro{background:rgba(139,92,246,.12);color:#A78BFA;border:1px solid rgba(139,92,246,.2);}
+.plan-fibre{background:rgba(245,158,11,.1);color:#FCD34D;border:1px solid rgba(245,158,11,.2);}
+
+.status-cell{display:flex;align-items:center;gap:7px;font-size:12px;}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.s-online{background:var(--green);box-shadow:0 0 6px var(--green);}
+.s-idle{background:var(--yellow);}
+.s-offline{background:var(--g500);}
+
+.signal-bar{display:flex;align-items:flex-end;gap:2px;height:16px;}
+.sb{width:4px;border-radius:2px;background:rgba(255,255,255,.12);}
+.sb.on{background:var(--green);}
+.sb.mid{background:var(--yellow);}
+.sb1{height:4px;}.sb2{height:7px;}.sb3{height:10px;}.sb4{height:14px;}
+
+.dl-speed{font-family:var(--font-mono);font-size:12px;color:var(--cyan);}
+.session{font-family:var(--font-mono);font-size:12px;color:var(--g300);}
+
+.action-btn{background:none;border:none;cursor:pointer;
+  color:var(--g500);padding:4px;border-radius:6px;transition:.15s;display:inline-flex;}
+.action-btn:hover{color:var(--white);background:rgba(255,255,255,.08);}
+.action-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;}
+
+/* PAGINATION */
+.pagination{display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 1.25rem;border-top:1px solid var(--card-border);flex-wrap:wrap;gap:.5rem;}
+.page-info{font-size:12px;color:var(--g500);}
+.page-btns{display:flex;gap:.4rem;}
+.page-btn{background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:7px;padding:5px 10px;font-size:12px;color:var(--g300);cursor:pointer;transition:.15s;}
+.page-btn:hover,.page-btn.active{background:rgba(62,146,204,.15);border-color:var(--blue);color:var(--cyan);}
+
+/* RIGHT SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:1.25rem;}
+
+.side-card{background:var(--card-bg);border:1px solid var(--card-border);
+  border-radius:20px;backdrop-filter:blur(20px);padding:1.25rem;overflow:hidden;position:relative;}
+.side-card::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.025),transparent 60%);pointer-events:none;}
+
+/* Plan distribution */
+.plan-dist{display:flex;flex-direction:column;gap:.6rem;margin-top:.75rem;}
+.plan-row{display:flex;align-items:center;gap:.75rem;}
+.plan-label{font-size:12px;color:var(--g300);width:70px;flex-shrink:0;}
+.plan-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;}
+.plan-bar{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.22,1,.36,1);}
+.plan-count{font-family:var(--font-mono);font-size:11px;color:var(--g500);width:20px;text-align:right;flex-shrink:0;}
+
+/* Activity chart */
+.chart-area{margin-top:.75rem;height:80px;position:relative;}
+.chart-svg{width:100%;height:100%;}
+
+/* Top devices */
+.device-list{margin-top:.75rem;display:flex;flex-direction:column;gap:.6rem;}
+.device-row{display:flex;align-items:center;gap:.75rem;}
+.device-icon{width:30px;height:30px;border-radius:8px;background:rgba(62,146,204,.1);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.device-icon svg{width:14px;height:14px;stroke:var(--blue-light,#7AB8E0);fill:none;stroke-width:2;}
+.device-info{flex:1;min-width:0;}
+.device-name{font-size:12px;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.device-count{font-size:11px;color:var(--g500);}
+.device-pct{font-family:var(--font-mono);font-size:11px;color:var(--g300);}
+
+/* Network health */
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.75rem;}
+.health-item{background:rgba(255,255,255,.03);border-radius:10px;padding:.75rem;text-align:center;}
+.health-val{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1;}
+.health-label{font-size:10px;color:var(--g500);text-transform:uppercase;letter-spacing:.8px;margin-top:3px;}
+
+/* FOOTER */
+.footer{text-align:center;margin-top:2.5rem;padding-top:1.5rem;
+  border-top:1px solid var(--card-border);font-size:12px;color:var(--g500);}
+.footer a{color:var(--g300);text-decoration:none;}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .main-grid{grid-template-columns:1fr;}
+  .sidebar{display:grid;grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:860px){
+  .kpi-strip{grid-template-columns:repeat(2,1fr);}
+  .sidebar{grid-template-columns:1fr;}
+}
+@media(max-width:560px){
+  .kpi-strip{grid-template-columns:1fr 1fr;}
+  .kpi-val{font-size:28px;}
+  th:nth-child(5),td:nth-child(5),
+  th:nth-child(6),td:nth-child(6){display:none;}
+  .topbar{flex-direction:column;align-items:flex-start;}
+  .topbar-right{width:100%;justify-content:space-between;}
+}
+@media(max-width:400px){
+  .kpi-strip{grid-template-columns:1fr;}
+  th:nth-child(4),td:nth-child(4){display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg"><div class="bg-grid"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M2 5l6 3.5L12 5l4 3.5 6-3.5M2 12l6 3.5L12 12l4 3.5 6-3.5M2 19l6 3.5L12 19l4 3.5 6-3.5"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">ZONELINK</div>
+        <div class="logo-sub">Portail Administrateur WiFi</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+      <div class="clock" id="clock">--:--:--</div>
+      <button class="btn-refresh" onclick="refreshData()">
+        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-strip">
+    <div class="kpi c-green">
+      <div class="kpi-label">Utilisateurs connectés</div>
+      <div class="kpi-val" id="kpi-connected">24</div>
+      <div class="kpi-sub">↑ 3 depuis 1h</div>
+      <div class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+    </div>
+    <div class="kpi c-blue">
+      <div class="kpi-label">Débit total</div>
+      <div class="kpi-val" id="kpi-bandwidth">187<span style="font-size:18px;font-weight:400"> Mb/s</span></div>
+      <div class="kpi-sub">Bande passante utilisée</div>
+      <div class="kpi-icon"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+    </div>
+    <div class="kpi c-yellow">
+      <div class="kpi-label">Inactifs / Idle</div>
+      <div class="kpi-val" id="kpi-idle">5</div>
+      <div class="kpi-sub">Signal faible ou inactif</div>
+      <div class="kpi-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    </div>
+    <div class="kpi c-purple">
+      <div class="kpi-label">Plans actifs</div>
+      <div class="kpi-val" id="kpi-plans">5</div>
+      <div class="kpi-sub">Types d'abonnements</div>
+      <div class="kpi-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-grid">
+
+    <!-- TABLE SECTION -->
+    <div>
+      <div class="section-head">
+        <div>
+          <div class="section-title">Utilisateurs connectés</div>
+          <div class="section-sub" id="table-sub">Affichage de 24 utilisateurs actifs</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search" placeholder="Rechercher un utilisateur, IP..." oninput="filterTable()"/>
+        </div>
+        <button class="filter-btn active" onclick="filterBy('all',this)">Tous</button>
+        <button class="filter-btn" onclick="filterBy('online',this)">En ligne</button>
+        <button class="filter-btn" onclick="filterBy('idle',this)">Inactifs</button>
+        <button class="filter-btn" onclick="filterBy('premium',this)">Premium+</button>
+      </div>
+
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th>Plan</th>
+                <th>Statut</th>
+                <th>Signal</th>
+                <th>Débit ↓</th>
+                <th>Session</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="user-table"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="page-info" id="page-info">1–10 sur 24 utilisateurs</div>
+          <div class="page-btns">
+            <button class="page-btn active">1</button>
+            <button class="page-btn" onclick="this.classList.toggle('active')">2</button>
+            <button class="page-btn" onclick="this.classList.toggle('active')">3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+      <!-- Plan distribution -->
+      <div class="side-card">
+        <div class="section-title" style="font-size:14px;">Répartition des plans</div>
+        <div class="plan-dist" id="plan-dist"></div>
+      </div>
+
+      <!-- Activity chart -->
+      <div class="side-card">
+        <div class="section-title" style="font-size:14px;">Activité (24h)</div>
+        <div class="chart-area">
+          <svg class="chart-svg" id="activity-chart" viewBox="0 0 280 80" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <!-- Top devices -->
+      <div class="side-card">
+        <div class="section-title" style="font-size:14px;">Appareils connectés</div>
+        <div class="device-list">
+          <div class="device-row">
+            <div class="device-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+            <div class="device-info"><div class="device-name">Smartphones</div><div class="device-count">14 appareils</div></div>
+            <div class="device-pct">58%</div>
+          </div>
+          <div class="device-row">
+            <div class="device-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+            <div class="device-info"><div class="device-name">Ordinateurs</div><div class="device-count">7 appareils</div></div>
+            <div class="device-pct">29%</div>
+          </div>
+          <div class="device-row">
+            <div class="device-icon"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <div class="device-info"><div class="device-name">Tablettes</div><div class="device-count">3 appareils</div></div>
+            <div class="device-pct">13%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Network health -->
+      <div class="side-card">
+        <div class="section-title" style="font-size:14px;">Santé du réseau</div>
+        <div class="health-grid">
+          <div class="health-item">
+            <div class="health-val" style="color:var(--green);" id="uptime">99.8%</div>
+            <div class="health-label">Uptime</div>
+          </div>
+          <div class="health-item">
+            <div class="health-val" style="color:var(--cyan);" id="latency">12ms</div>
+            <div class="health-label">Latence</div>
+          </div>
+          <div class="health-item">
+            <div class="health-val" style="color:var(--yellow);" id="load">73%</div>
+            <div class="health-label">Charge</div>
+          </div>
+          <div class="health-item">
+            <div class="health-val" style="color:var(--purple);" id="packets">0.2%</div>
+            <div class="health-label">Perte pkt</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /sidebar -->
+  </div><!-- /main-grid -->
+
+  <div class="footer">
+    &copy; 2026 <strong>ZONELINK</strong> — Portail Administrateur WiFi &nbsp;&middot;&nbsp;
+    <a href="#">Support</a> &middot; <a href="#">Documentation</a>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const PLANS = [
+  { name:'Basic 2Mb',    cls:'plan-basic',    speed:2,   color:'#6B84A0', maxDl:2 },
+  { name:'Standard 5Mb', cls:'plan-standard', speed:5,   color:'#3E92CC', maxDl:5 },
+  { name:'Premium 10Mb', cls:'plan-premium',  speed:10,  color:'#00D4FF', maxDl:10},
+  { name:'Pro 25Mb',     cls:'plan-pro',      speed:25,  color:'#8B5CF6', maxDl:25},
+  { name:'Fibre 50Mb',   cls:'plan-fibre',    speed:50,  color:'#F59E0B', maxDl:50},
+];
+
+const NAMES = [
+  'Jean-Pierre Moreau','Marie-Ange Louis','Carlos Dupont','Sophie Belizaire',
+  'Patrick Célestin','Nadine François','Emmanuel Jean','Roseline Pierre',
+  'André Théodore','Claudette Dorsainvil','Félix Larose','Gina Toussaint',
+  'Henri Augustin','Isabelle Estimé','Jacques Numa','Karine Dessources',
+  'Lionel Vernet','Micheline Cazeau','Nicolas Jolicoeur','Olga Bernadel',
+  'Philippe Dumont','Rachel Beauvais','Samuel Chéry','Thérèse Hyppolite',
+];
+
+const STATUSES = ['online','online','online','online','idle','offline'];
+const SIGNALS  = [4,4,4,3,3,2,1];
+
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function randFrom(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function ip(){return `192.168.1.${randInt(10,254)}`;}
+function mac(){return Array.from({length:6},()=>randInt(16,255).toString(16).padStart(2,'0')).join(':');}
+function session(){const h=randInt(0,8),m=randInt(0,59);return h?`${h}h ${m}m`:`${m}m`;}
+
+const COLORS = ['#3E92CC','#00D4FF','#10B981','#8B5CF6','#F59E0B','#EF4444','#EC4899','#14B8A6'];
+
+let allUsers = NAMES.map((name,i)=>{
+  const plan  = PLANS[randInt(0,PLANS.length-1)];
+  const status= randFrom(STATUSES);
+  const sig   = randFrom(SIGNALS);
+  const dl    = status==='online' ? (Math.random()*plan.maxDl).toFixed(1) : '0.0';
+  return { id:i+1, name, initials:name.split(' ').map(w=>w[0]).join('').slice(0,2),
+    color:COLORS[i%COLORS.length], ip:ip(), mac:mac(),
+    plan, status, signal:sig, dl, session:status==='online'?session():'—' };
+});
+
+let filtered = [...allUsers];
+
+// ── RENDER TABLE ──────────────────────────────────────────────────────────
+function signalBars(n){
+  let h='<div class="signal-bar">';
+  const cls = n>=3?'on':n===2?'mid':'';
+  for(let i=1;i<=4;i++){
+    const on = i<=n;
+    h+=`<div class="sb sb${i}${on?' '+(n>=3?'on':n===2?'mid':''):''}" style="${on&&n<2?'background:var(--red)':''}"></div>`;
+  }
+  return h+'</div>';
+}
+
+function renderTable(){
+  const tbody = document.getElementById('user-table');
+  const rows  = filtered.slice(0,10);
+  tbody.innerHTML = rows.map(u=>`
+    <tr data-status="${u.status}" data-plan="${u.plan.name.toLowerCase()}">
+      <td>
+        <div class="user-cell">
+          <div class="avatar" style="background:${u.color}22;color:${u.color};">${u.initials}</div>
+          <div><div class="user-name">${u.name}</div><div class="user-ip">${u.ip}</div></div>
+        </div>
+      </td>
+      <td><span class="plan-badge ${u.plan.cls}">${u.plan.name}</span></td>
+      <td>
+        <div class="status-cell">
+          <span class="sdot s-${u.status}"></span>
+          ${u.status==='online'?'En ligne':u.status==='idle'?'Inactif':'Déconnecté'}
+        </div>
+      </td>
+      <td>${signalBars(u.signal)}</td>
+      <td><span class="dl-speed">${u.dl} Mb/s</span></td>
+      <td><span class="session">${u.session}</span></td>
+      <td>
+        <button class="action-btn" title="Détails"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+      </td>
+    </tr>`).join('');
+  document.getElementById('table-sub').textContent=`Affichage de ${filtered.length} utilisateur${filtered.length>1?'s':''} actif${filtered.length>1?'s':''}`;
+  document.getElementById('page-info').textContent=`1–${Math.min(10,filtered.length)} sur ${filtered.length} utilisateurs`;
+}
+
+// ── PLAN DISTRIBUTION ────────────────────────────────────────────────────
+function renderPlanDist(){
+  const counts={};
+  PLANS.forEach(p=>counts[p.name]=0);
+  allUsers.forEach(u=>counts[u.plan.name]=(counts[u.plan.name]||0)+1);
+  const max=Math.max(...Object.values(counts));
+  document.getElementById('plan-dist').innerHTML=PLANS.map(p=>`
+    <div class="plan-row">
+      <div class="plan-label" style="font-size:11px;">${p.name.split(' ')[0]} ${p.name.split(' ')[1]}</div>
+      <div class="plan-bar-wrap">
+        <div class="plan-bar" style="width:${(counts[p.name]/max*100).toFixed(0)}%;background:${p.color};"></div>
+      </div>
+      <div class="plan-count">${counts[p.name]}</div>
+    </div>`).join('');
+}
+
+// ── ACTIVITY CHART ────────────────────────────────────────────────────────
+function renderChart(){
+  const pts=Array.from({length:24},(_,i)=>({x:i,y:randInt(5,28)}));
+  const W=280,H=80,pad=4;
+  const xs=i=>(i/(pts.length-1))*(W-pad*2)+pad;
+  const ys=v=>H-pad-(v/30)*(H-pad*2);
+  const path=pts.map((p,i)=>(i===0?'M':'L')+xs(p.x).toFixed(1)+','+ys(p.y).toFixed(1)).join(' ');
+  const fill=path+` L${xs(pts.length-1)},${H} L${xs(0)},${H} Z`;
+  document.getElementById('activity-chart').innerHTML=`
+    <defs>
+      <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3E92CC" stop-opacity=".35"/>
+        <stop offset="100%" stop-color="#3E92CC" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${fill}" fill="url(#ag)"/>
+    <path d="${path}" fill="none" stroke="#3E92CC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+// ── FILTER ────────────────────────────────────────────────────────────────
+let activeFilter='all';
+function filterBy(type,btn){
+  activeFilter=type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilter();
+}
+function filterTable(){applyFilter();}
+function applyFilter(){
+  const q=document.getElementById('search').value.toLowerCase();
+  filtered=allUsers.filter(u=>{
+    const matchQ=!q||u.name.toLowerCase().includes(q)||u.ip.includes(q)||u.plan.name.toLowerCase().includes(q);
+    const matchF=activeFilter==='all'||(activeFilter==='online'&&u.status==='online')||
+      (activeFilter==='idle'&&u.status==='idle')||(activeFilter==='premium'&&(u.plan.speed>=10));
+    return matchQ&&matchF;
+  });
+  renderTable();
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=now.toLocaleTimeString('fr-FR');
+}
+setInterval(updateClock,1000);updateClock();
+
+// ── LIVE UPDATE ───────────────────────────────────────────────────────────
+function refreshData(){
+  // Animate random bandwidth change
+  const bw=randInt(140,220);
+  document.getElementById('kpi-bandwidth').innerHTML=bw+'<span style="font-size:18px;font-weight:400"> Mb/s</span>';
+  document.getElementById('latency').textContent=randInt(8,20)+'ms';
+  document.getElementById('load').textContent=randInt(55,88)+'%';
+  // Re-randomize speeds
+  allUsers.forEach(u=>{if(u.status==='online')u.dl=(Math.random()*u.plan.maxDl).toFixed(1);});
+  renderTable();renderChart();
+}
+
+setInterval(()=>{
+  // Live speed flicker on online users
+  allUsers.filter(u=>u.status==='online').forEach(u=>{
+    u.dl=(Math.random()*u.plan.maxDl).toFixed(1);
+  });
+  renderTable();
+  document.getElementById('latency').textContent=randInt(8,20)+'ms';
+},5000);
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderTable();
+renderPlanDist();
+renderChart();
+</script>
+</body>
+</html>
